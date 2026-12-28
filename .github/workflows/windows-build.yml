@@ -3,8 +3,6 @@ name: Build AniMotion Windows Installer
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -13,9 +11,6 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Cancel previous jobs
-        run: echo "Cancelling any previous jobs" || true
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -41,12 +36,16 @@ jobs:
       - name: Build Tauri Windows application
         run: cargo tauri build
 
+      - name: List bundle output
+        run: |
+          ls -la src-tauri/target/release/bundle/msi/ || true
+          find src-tauri/target/release/bundle -type f -name "*.msi" -o -name "*.exe" || true
+
       - name: Upload MSI Installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: AniMotion-Windows-Installer
           path: |
-            src-tauri/target/window/msi/AniMotion\ Setup*.msi
             src-tauri/target/release/bundle/msi/*.msi
 
       - name: Upload EXE Installer artifact
@@ -54,19 +53,4 @@ jobs:
         with:
           name: AniMotion-Windows-EXE
           path: |
-            src-tauri/target/window/setup/AniMotion\ Setup*.exe
             src-tauri/target/release/bundle/msi/*.exe
-
-      - name: Publish installers to GitHub Release
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            src-tauri/target/window/msi/AniMotion\ Setup*.msi
-            src-tauri/target/release/bundle/msi/*.msi
-            src-tauri/target/window/setup/AniMotion\ Setup*.exe
-            src-tauri/target/release/bundle/msi/*.exe
-          name: AniMotion Windows Installer
-          tag_name: ani-motion
-          draft: false
-          prerelease: false

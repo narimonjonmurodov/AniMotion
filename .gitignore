@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+pnpm-lock.yaml
+yarn-lock
+package-lock.lock
+
+# Build output
+dist/
+*.tgz
+
+# Tauri / Rust
+target/
+**/*.rs.orig
+**/*.rs.pretty
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment variables
+.env
+
+# Binary runtime
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Installer output
+*.msi
+*.dmg
+*.pkg
+
+# CI / CD
+.github/workflows/*
+/.claude/
+
+# macOS
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# Temp
+tmp/

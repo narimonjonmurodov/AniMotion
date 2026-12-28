@@ -1,0 +1,72 @@
+name: Build AniMotion Windows Installer
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-windows-installer:
+    name: Build AniMotion for Windows
+    runs-on: windows-latest
+
+    steps:
+      - name: Cancel previous jobs
+        run: echo "Cancelling any previous jobs" || true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build application
+        run: npm run build
+
+      - name: Install Rust toolchain
+        uses: actions-rs/toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli
+
+      - name: Build Tauri Windows application
+        run: cargo tauri build
+
+      - name: Upload MSI Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AniMotion-Windows-Installer
+          path: |
+            src-tauri/target/window/msi/AniMotion\ Setup*.msi
+            src-tauri/target/release/bundle/msi/*.msi
+
+      - name: Upload EXE Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AniMotion-Windows-EXE
+          path: |
+            src-tauri/target/window/setup/AniMotion\ Setup*.exe
+            src-tauri/target/release/bundle/msi/*.exe
+
+      - name: Publish installers to GitHub Release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            src-tauri/target/window/msi/AniMotion\ Setup*.msi
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/window/setup/AniMotion\ Setup*.exe
+            src-tauri/target/release/bundle/msi/*.exe
+          name: AniMotion Windows Installer
+          tag_name: ani-motion
+          draft: false
+          prerelease: false

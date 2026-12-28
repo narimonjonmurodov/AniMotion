@@ -35,8 +35,8 @@ target/
 *.pkg
 
 # CI / CD
-.github/workflows/*
-/.claude/
+# .github/workflows/ is intentionally NOT ignored - workflows must be committed
+/claud/
 
 # macOS
 .DS_Store

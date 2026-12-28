@@ -1,7 +1,7 @@
 {
-  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "$schema": "../node_modules/@tauri-apps/cli/config/schema.json",
   "productName": "AniMotion",
-  "version": "0.1.0",
+  "version": "2.0.0",
   "identifier": "com.narimonjon.animotion",
   "build": {
     "frontendDist": "../dist",
@@ -19,7 +19,7 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' data: https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' http://127.0.0.1:11434 http://127.0.0.1:8188; font-src 'self'; frame-src 'self'"
     }
   },
   "bundle": {

@@ -3,12 +3,19 @@ name: Build AniMotion Windows Installer
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-windows-installer:
     name: Build AniMotion for Windows
     runs-on: windows-latest
+    strategy:
+      matrix:
+        target: [x64]
 
     steps:
       - name: Checkout repository
@@ -36,21 +43,78 @@ jobs:
       - name: Build Tauri Windows application
         run: cargo tauri build
 
-      - name: List bundle output
+      - name: Stage installers
+        shell: pwsh
         run: |
-          ls -la src-tauri/target/release/bundle/msi/ || true
-          find src-tauri/target/release/bundle -type f -name "*.msi" -o -name "*.exe" || true
+          $msiPath = "src-tauri/target/release/bundle/msi/AniMotion-Setup-0.1.0-x64.Installer.msi"
+          $exePath = "src-tauri/target/release/bundle/nsis/AniMotion-Setup-0.1.0-x64.exe"
 
-      - name: Upload MSI Installer artifact
+          # Find the actual MSI and EXE files
+          $msiFiles = Get-ChildItem -Path "src-tauri/target/release/bundle/msi" -Filter "*.msi" -ErrorAction SilentlyContinue
+          $exeFiles = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" -ErrorAction SilentlyContinue
+
+          if (-not $msiFiles) {
+            Write-Error "MSI installer not found in src-tauri/target/release/bundle/msi/"
+            exit 1
+          }
+          if (-not $exeFiles) {
+            Write-Error "NSIS EXE installer not found in src-tauri/target/release/bundle/nsis/"
+            exit 1
+          }
+
+          New-Item -ItemType Directory -Force -Path "dist/installers" | Out-Null
+          foreach ($msi in $msiFiles) {
+            Copy-Item $msi.FullName "dist/installers/"
+          }
+          foreach ($exe in $exeFiles) {
+            Copy-Item $exe.FullName "dist/installers/"
+          }
+
+          Write-Host "Staged installers:"
+          Get-ChildItem dist/installers
+
+      - name: Verify installers
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path "dist/installers" -File
+          $msiFiles = $files | Where-Object { $_.Name -like "*.msi" }
+          $exeFiles = $files | Where-Object { $_.Name -like "*.exe" -and $_.Name -notlike "*Setup*.exe" -or $_.Name -like "*-setup.exe" -or $_.Name -like "*Setup*.exe" }
+
+          if (-not $msiFiles) {
+            Write-Error "No MSI installer found in dist/installers/"
+            exit 1
+          }
+          if (-not $exeFiles) {
+            Write-Error "No NSIS EXE installer found in dist/installers/"
+            exit 1
+          }
+
+          Write-Host "MSI size:" $msiFiles[0].Length
+          Write-Host "EXE size:" $exeFiles[0].Length
+
+          if ($msiFiles[0].Length -eq 0) {
+            Write-Error "MSI installer has zero size"
+            exit 1
+          }
+          if ($exeFiles[0].Length -eq 0) {
+            Write-Error "EXE installer has zero size"
+            exit 1
+          }
+
+      - name: Upload installers artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AniMotion-Windows-Installer
-          path: |
-            src-tauri/target/release/bundle/msi/*.msi
+          name: AniMotion-Windows-Installers
+          path: dist/installers/*
+          if-no-files-found: error
 
-      - name: Upload EXE Installer artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'v')
+        uses: softprops/action-gh-release@v2
         with:
-          name: AniMotion-Windows-EXE
-          path: |
-            src-tauri/target/release/bundle/msi/*.exe
+          token: ${{ secrets.GITHUB_TOKEN }}
+          files: dist/installers/*
+          name: AniMotion v0.1.0
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          generate_release_notes: true
